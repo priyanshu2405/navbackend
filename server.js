@@ -38,20 +38,21 @@ const app = express();
 
 const corsOptions = {
     origin: function (origin, callback) {
-        // Allow requests with no origin (like mobile apps, Postman, server-to-server)
-        // In production, replace with your actual production domains
-        const allowedOrigins = [
-            "http://localhost:5173",
-            "http://localhost:3000",
-            process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
-            process.env.PRODUCTION_URL || null
-        ].filter(Boolean);
+        // Allow requests with no origin (mobile apps, Postman, server-to-server)
+        if (!origin) return callback(null, true);
         
-        if (!origin || allowedOrigins.includes(origin)) {
-            callback(null, true);
-        } else {
-            callback(new Error("Not allowed by CORS"));
+        // Allow all Vercel preview/production domains
+        if (origin.endsWith(".vercel.app") || origin.endsWith(".vercel.sh")) {
+            return callback(null, true);
         }
+        
+        // Allow localhost
+        if (origin.startsWith("http://localhost") || origin.startsWith("http://127.0.0.1")) {
+            return callback(null, true);
+        }
+        
+        // Block other origins
+        callback(new Error("Not allowed by CORS"));
     },
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
