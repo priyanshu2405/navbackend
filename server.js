@@ -37,7 +37,22 @@ process.on("uncaughtException", (err) => {
 const app = express();
 
 const corsOptions = {
-    origin: "http://localhost:5173",
+    origin: function (origin, callback) {
+        // Allow requests with no origin (like mobile apps, Postman, server-to-server)
+        // In production, replace with your actual production domains
+        const allowedOrigins = [
+            "http://localhost:5173",
+            "http://localhost:3000",
+            process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : null,
+            process.env.PRODUCTION_URL || null
+        ].filter(Boolean);
+        
+        if (!origin || allowedOrigins.includes(origin)) {
+            callback(null, true);
+        } else {
+            callback(new Error("Not allowed by CORS"));
+        }
+    },
     methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true
