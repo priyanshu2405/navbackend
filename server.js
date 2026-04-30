@@ -23,6 +23,8 @@ import supportRoutes from "./src/routes/support.routes.js";
 import reportRoutes from "./src/routes/report.routes.js";
 import mongoose from "mongoose";
 
+let isconnected = false;
+
 /* ---------- GLOBAL ERROR HANDLERS ---------- */
 // Handle unhandled promise rejections
 process.on("unhandledRejection", (reason, promise) => {
@@ -109,15 +111,11 @@ try {
 
 
 /* ---------- SERVER ---------- */
-let isconnected = false;
-
 async function connectDB() {
     if (isconnected) return;
     
     try {
         await mongoose.connect(process.env.MONGO_URI, {
-            useNewUrlParser: true,
-            useUnifiedTopology: true,
             serverSelectionTimeoutMS: 5000,
             socketTimeoutMS: 45000,
         });
