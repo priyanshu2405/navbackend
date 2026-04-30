@@ -64,7 +64,7 @@ app.use(cors(corsOptions));
 app.use(helmet());
 // Disabled for serverless - use Vercel Blob or external storage instead
 // app.use("/uploads", express.static("uploads"));
-//connectDB();
+connectDB();
 
 /* ---------- ROUTES ---------- */
 app.use("/api/auth", authRoutes);
