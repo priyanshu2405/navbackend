@@ -8,17 +8,8 @@ const allowedTypes = [
   "application/pdf",
 ];
 
-const storage = multer.diskStorage({
-  destination: "uploads/proposals",
-  filename: (req, file, cb) => {
-    cb(
-      null,
-      `${Date.now()}-${Math.round(Math.random() * 1e9)}${path.extname(
-        file.originalname
-      )}`
-    );
-  },
-});
+// Use memory storage for serverless compatibility
+const storage = multer.memoryStorage();
 
 export const proposalUpload = multer({
   storage,
