@@ -66,7 +66,6 @@ app.use(cors(corsOptions));
 app.use(helmet());
 // Disabled for serverless - use Vercel Blob or external storage instead
 // app.use("/uploads", express.static("uploads"));
-connectDB();
 
 /* ---------- ROUTES ---------- */
 app.use("/api/auth", authRoutes);
@@ -116,8 +115,12 @@ async function connectDB() {
     
     try {
         await mongoose.connect(process.env.MONGO_URI, {
-            serverSelectionTimeoutMS: 5000,
+            serverSelectionTimeoutMS: 30000,
             socketTimeoutMS: 45000,
+            connectTimeoutMS: 30000,
+            bufferTimeoutMS: 30000,
+            maxPoolSize: 1,
+            minPoolSize: 1,
         });
         isconnected = true;
         console.log('MongoDB Connected');
@@ -130,7 +133,7 @@ async function connectDB() {
 connectDB();
 
 app.use((req, res, next) => {
-    if (!isconnected) {
+    if (mongoose.connection.readyState !== 1) {
         return res.status(503).json({ message: "Database connecting..." });
     }
     next();
