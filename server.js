@@ -113,29 +113,49 @@ try {
 async function connectDB() {
     if (isconnected) return;
     
-    try {
-        await mongoose.connect(process.env.MONGO_URI, {
-            serverSelectionTimeoutMS: 30000,
-            socketTimeoutMS: 45000,
-            connectTimeoutMS: 30000,
-            bufferTimeoutMS: 30000,
-            maxPoolSize: 1,
-            minPoolSize: 1,
-        });
-        isconnected = true;
-        console.log('MongoDB Connected');
-    } catch (err) {
-        console.error('[DB Connection Error]:', err.message);
+    const maxRetries = 3;
+    const baseDelay = 1000; // 1 second
+    let lastError = null;
+    
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+        try {
+            await mongoose.connect(process.env.MONGO_URI, {
+                serverSelectionTimeoutMS: 30000,
+                socketTimeoutMS: 45000,
+                connectTimeoutMS: 30000,
+                bufferTimeoutMS: 30000,
+                maxPoolSize: 1,
+                minPoolSize: 1,
+            });
+            isconnected = true;
+            console.log('MongoDB Connected');
+            return;
+        } catch (err) {
+            lastError = err;
+            console.error(`[DB Connection Error] Attempt ${attempt}/${maxRetries}:`, err.message);
+            if (attempt < maxRetries) {
+                const delay = baseDelay * Math.pow(2, attempt - 1);
+                console.log(`Retrying in ${delay}ms...`);
+                await new Promise(resolve => setTimeout(resolve, delay));
+            }
+        }
     }
+    
+    console.error('[DB Connection Error] All retries failed:', lastError.message);
+    // Do not exit process in serverless environment
 }
 
 // Connect on startup
 connectDB();
 
 app.use((req, res, next) => {
-    if (mongoose.connection.readyState !== 1) {
+    const readyState = mongoose.connection.readyState;
+    if (readyState === 0) {
+        // disconnected, attempt to reconnect
+        connectDB().catch(() => {}); // fire and forget
         return res.status(503).json({ message: "Database connecting..." });
     }
+    // readyState 1 (connected) or 2 (connecting) are fine
     next();
 })
 
