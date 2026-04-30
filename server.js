@@ -23,6 +23,17 @@ import supportRoutes from "./src/routes/support.routes.js";
 import reportRoutes from "./src/routes/report.routes.js";
 import mongoose from "mongoose";
 
+/* ---------- GLOBAL ERROR HANDLERS ---------- */
+// Handle unhandled promise rejections
+process.on("unhandledRejection", (reason, promise) => {
+    console.error("[Unhandled Rejection]:", reason);
+});
+
+// Handle uncaught exceptions
+process.on("uncaughtException", (err) => {
+    console.error("[Uncaught Exception]:", err.message);
+});
+
 const app = express();
 
 const corsOptions = {
@@ -72,7 +83,12 @@ const limiter = rateLimit({
 app.use("/api", limiter);
 
 // Initialize Background Tasks
-initializeCronJobs();
+// Wrap in try-catch to prevent serverless crashes
+try {
+    initializeCronJobs();
+} catch (cronError) {
+    console.error("[Cron] Failed to initialize cron jobs:", cronError.message);
+}
 
 
 /* ---------- SERVER ---------- */

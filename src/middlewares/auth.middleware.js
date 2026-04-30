@@ -6,6 +6,12 @@ const authMiddleware = (req, res, next) => {
     return res.status(401).json({ message: "Unauthorized" });
   }
 
+  // Check for JWT_SECRET
+  if (!process.env.JWT_SECRET) {
+    console.error("JWT_SECRET environment variable is not set");
+    return res.status(500).json({ message: "Server configuration error" });
+  }
+
   try {
     req.user = jwt.verify(token, process.env.JWT_SECRET);
     next();

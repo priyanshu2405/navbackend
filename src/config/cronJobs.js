@@ -33,6 +33,15 @@ const runCleanupTasks = async () => {
 };
 
 const initializeCronJobs = () => {
+    // Skip cron jobs in serverless environment (Vercel)
+    // Cron jobs only work in long-running processes, not serverless functions
+    if (process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME || process.env.GCF_REGION) {
+        console.log("[Cron] Running in serverless environment - cron jobs disabled");
+        // Still run cleanup once on cold start if DB is connected
+        runCleanupTasks().catch(err => console.error("[Cron] Cleanup skipped:", err.message));
+        return;
+    }
+
     // Run immediately when server starts (Helpful for Local Development)
     runCleanupTasks();
 
