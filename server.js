@@ -112,23 +112,28 @@ try {
 let isconnected = false;
 
 async function connectDB() {
-
+    if (isconnected) return;
+    
     try {
         await mongoose.connect(process.env.MONGO_URI, {
             useNewUrlParser: true,
             useUnifiedTopology: true,
+            serverSelectionTimeoutMS: 5000,
+            socketTimeoutMS: 45000,
         });
         isconnected = true;
-        console.log('connected to db')
-
+        console.log('MongoDB Connected');
     } catch (err) {
-        console.log(err);
+        console.error('[DB Connection Error]:', err.message);
     }
 }
 
+// Connect on startup
+connectDB();
+
 app.use((req, res, next) => {
     if (!isconnected) {
-        connectDB();
+        return res.status(503).json({ message: "Database connecting..." });
     }
     next();
 })
@@ -146,6 +151,8 @@ app.get("/api/health", (req, res) => {
         timestamp: new Date().toISOString()
     });
 });
+
+
 // app.listen(PORT, () => {
 //     console.log(`Server running on port ${PORT}`);
 // });
